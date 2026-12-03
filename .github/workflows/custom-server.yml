@@ -1,0 +1,94 @@
+# Fork-only: builds the Linux x64 server package from a custom/** branch
+# (a release tag plus patches not yet merged upstream). Same steps as the
+# build-server job in release.yml, uploaded as a workflow artifact instead of
+# a release asset.
+name: Custom server build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["custom/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Server lib tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enlarge swap
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo swapoff -a
+          sudo rm -f /mnt/swapfile /swapfile
+          sudo fallocate -l 16G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          shared-key: custom-server-test
+      - name: Test
+        working-directory: src-tauri
+        run: cargo test --no-default-features --features server-bin --lib
+
+  build:
+    name: Server Linux x64
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enlarge swap
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo swapoff -a
+          sudo rm -f /mnt/swapfile /swapfile
+          sudo fallocate -l 16G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          shared-key: custom-server-x86_64
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "pnpm"
+      - name: Build frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Build binaries
+        working-directory: src-tauri
+        run: |
+          t=x86_64-unknown-linux-gnu
+          cargo build --release --bin codeg-server --no-default-features --features server-bin --target $t
+          cargo build --release --bin codeg-mcp --no-default-features --features mcp-bin --target $t
+          cargo build --release --bin codeg-computer-helper --no-default-features --features computer-helper --target $t
+          cargo build --release --bin codeg-cli --no-default-features --features cli-bin --target $t
+      - name: Package
+        run: |
+          d=dist/codeg-server-linux-x64
+          mkdir -p $d
+          for b in codeg-server codeg-mcp codeg-computer-helper codeg-cli; do
+            cp src-tauri/target/x86_64-unknown-linux-gnu/release/$b $d/
+            chmod +x $d/$b
+          done
+          cp -r out $d/web
+          git rev-parse HEAD > $d/COMMIT
+          cd dist && tar czf codeg-server-linux-x64.tar.gz codeg-server-linux-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codeg-server-linux-x64
+          path: dist/codeg-server-linux-x64.tar.gz
+          retention-days: 14
