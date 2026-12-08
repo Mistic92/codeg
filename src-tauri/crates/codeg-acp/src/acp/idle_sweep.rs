@@ -95,7 +95,7 @@ pub async fn idle_sweep_task(
         let open = match tab_service::open_conversations(&db).await {
             Ok(open) => open,
             Err(err) => {
-                tracing::warn!("[ACP] idle sweep could not read open tabs: {err}");
+                tracing::warn!(target: "codeg_lib::acp::idle_sweep", "[ACP] idle sweep could not read open tabs: {err}");
                 OpenConversations::default()
             }
         };

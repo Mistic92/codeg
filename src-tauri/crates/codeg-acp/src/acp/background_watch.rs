@@ -1317,7 +1317,7 @@ impl WatchState {
             .pending_wakeup
             .is_some_and(|deadline| Instant::now() >= deadline)
         {
-            tracing::info!("[bg-watch] expiring scheduled wakeup past its deadline (never fired)");
+            tracing::info!(target: "codeg_lib::acp::background_watch", "[bg-watch] expiring scheduled wakeup past its deadline (never fired)");
             self.pending_wakeup = None;
             expired_any = true;
         }
@@ -1636,7 +1636,7 @@ impl WatchState {
         let Some(deadline) = Instant::now().checked_add(left) else {
             return;
         };
-        tracing::info!(
+        tracing::info!(target: "codeg_lib::acp::background_watch",
             "[bg-watch] scheduled wakeup registered, fires in {}s",
             until_fire_ms.max(0) / 1000
         );
@@ -1807,7 +1807,7 @@ impl WatchState {
                     && value.get("wakeupSource").and_then(|o| o.as_str()) == Some("loop_wakeup")
                     && self.pending_wakeup.take().is_some()
                 {
-                    tracing::info!("[bg-watch] scheduled wakeup fired");
+                    tracing::info!(target: "codeg_lib::acp::background_watch", "[bg-watch] scheduled wakeup fired");
                 }
                 if let Some(tur) = value.get("toolUseResult") {
                     // A `ScheduleWakeup` ack: the CLI will re-send a prompt at
@@ -2010,7 +2010,7 @@ impl WatchState {
                             let stop = input.and_then(|i| i.get("stop")).and_then(|v| v.as_bool())
                                 == Some(true);
                             if stop && self.pending_wakeup.take().is_some() {
-                                tracing::info!("[bg-watch] scheduled wakeup stopped");
+                                tracing::info!(target: "codeg_lib::acp::background_watch", "[bg-watch] scheduled wakeup stopped");
                             }
                         }
                         // Explicit kill: the background task's process is gone,
