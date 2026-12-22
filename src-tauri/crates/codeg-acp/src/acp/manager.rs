@@ -20,6 +20,7 @@ use crate::acp::connection::{
     GoalControlAction, SetterOutcome, SetterReply, SteerOutcome,
 };
 use crate::acp::account_moves::{AccountMoves, MODE_OPTION};
+use crate::acp::device_tabs::DeviceTabs;
 use crate::acp::agent_mentions::strip_route_separator_from_prompt;
 use crate::acp::connect_requests::{pick_taken, ConnectRequests, PickAnswer};
 use crate::acp::error::AcpError;
@@ -669,6 +670,8 @@ pub struct ConnectionManager {
     /// lock BEFORE enumerating closes it — no connection can appear between
     /// the count and the writes.
     external_restore_lock: Arc<tokio::sync::RwLock<()>>,
+    /// What the phone UI has open, which the shared tab set does not hold.
+    device_tabs: Arc<DeviceTabs>,
     /// Per-(agent, working_dir, session_id) async mutex. Held across the
     /// dedup-lookup + spawn + SessionStarted-wait critical section so two
     /// concurrent `spawn_agent` calls for the same logical session can't
@@ -1162,6 +1165,7 @@ impl ConnectionManager {
             connections: Arc::new(Mutex::new(HashMap::new())),
             external_restore_lock: Arc::new(tokio::sync::RwLock::new(())),
             draining: Arc::new(Mutex::new(Vec::new())),
+            device_tabs: Arc::new(DeviceTabs::default()),
             spawn_locks: Arc::new(Mutex::new(HashMap::new())),
             spawn_handshake_timeout: spawn_handshake_timeout_from_env(),
             terminal_shell_config: TerminalShellRuntimeConfig::new(),
@@ -1189,6 +1193,7 @@ impl ConnectionManager {
             connections: self.connections.clone(),
             external_restore_lock: self.external_restore_lock.clone(),
             draining: self.draining.clone(),
+            device_tabs: self.device_tabs.clone(),
             spawn_locks: self.spawn_locks.clone(),
             spawn_handshake_timeout: self.spawn_handshake_timeout,
             terminal_shell_config: self.terminal_shell_config.clone(),
@@ -1291,6 +1296,7 @@ impl ConnectionManager {
             connections: Arc::new(Mutex::new(HashMap::new())),
             external_restore_lock: Arc::new(tokio::sync::RwLock::new(())),
             draining: Arc::new(Mutex::new(Vec::new())),
+            device_tabs: Arc::new(DeviceTabs::default()),
             spawn_locks: Arc::new(Mutex::new(HashMap::new())),
             spawn_handshake_timeout: timeout,
             terminal_shell_config: TerminalShellRuntimeConfig::new(),
@@ -1910,6 +1916,18 @@ impl ConnectionManager {
         }
         state.last_activity_at = chrono::Utc::now();
         true
+    }
+
+    /// Record which conversations a client keeps open without writing them to
+    /// the shared tab set (the phone UI), replacing its previous report.
+    pub fn report_device_tabs(&self, client_id: String, conversation_ids: Vec<i32>) {
+        self.device_tabs
+            .report(client_id, conversation_ids, std::time::Instant::now());
+    }
+
+    /// The conversations such clients have open now.
+    pub fn device_open_conversations(&self) -> std::collections::HashSet<i32> {
+        self.device_tabs.open(std::time::Instant::now())
     }
 
     /// Disconnect connections that have been idle longer than `idle_timeout`.

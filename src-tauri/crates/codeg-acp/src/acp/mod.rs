@@ -36,6 +36,7 @@ pub use codeg_core::acp::custom_registry;
 pub mod delegation;
 pub mod dialect;
 pub use codeg_core::acp::delegation_shape;
+pub mod device_tabs;
 pub mod emit;
 pub use codeg_core::acp::error;
 pub mod event_stream;

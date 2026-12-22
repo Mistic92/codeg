@@ -23,6 +23,7 @@ import {
   useAcpActions,
 } from "@/contexts/acp-connections-context"
 import { StopNotices } from "@/components/chat/stop-card"
+import { DeviceTabsReport } from "@/components/mobile/device-tabs-report"
 import { DelegationProvider } from "@/contexts/delegation-context"
 import { ConversationRuntimeProvider } from "@/contexts/conversation-runtime-context"
 import { TabProvider, useTabStore } from "@/contexts/tab-context"
@@ -110,6 +111,8 @@ function WorkspaceProviderTree({
                   <WorkspaceProvider>
                     <TabProvider sync={tabSync}>
                       <TabKeysSync />
+                      {/* The phone UI's tabs never reach the shared set. */}
+                      {tabSync === "local" && <DeviceTabsReport />}
                       <BrowserEventsBridge />
                       {/* Beside the events bridge and not inside it: that one
                           stops where no built-in browser exists, and a local
