@@ -70,6 +70,8 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
         run: |
           pnpm install --frozen-lockfile
+          pnpm exec eslint src/components/mobile src/components/workspace src/lib/api.ts
+          pnpm exec vitest run src/components/mobile src/components/workspace src/stores
           pnpm build
       - name: Build binaries
         working-directory: src-tauri
