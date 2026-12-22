@@ -4287,9 +4287,10 @@ mod tests {
         .await
         .expect("save");
 
-        let open = crate::db::service::tab_service::open_conversations(&db.conn)
-            .await
-            .expect("open");
+        let open =
+            crate::db::service::tab_service::open_conversations(&db.conn, Default::default())
+                .await
+                .expect("open");
         assert_eq!(open.ids, std::collections::HashSet::from([c1, c2]));
         assert_eq!(
             open.sessions,
@@ -4306,10 +4307,24 @@ mod tests {
         )
         .await
         .expect("close c1");
-        let open = crate::db::service::tab_service::open_conversations(&db.conn)
-            .await
-            .expect("open");
+        let open =
+            crate::db::service::tab_service::open_conversations(&db.conn, Default::default())
+                .await
+                .expect("open");
         assert_eq!(open.ids, std::collections::HashSet::from([c2]));
+
+        // Still open on a phone, which has no shared tab for it.
+        let open = crate::db::service::tab_service::open_conversations(
+            &db.conn,
+            std::collections::HashSet::from([c1]),
+        )
+        .await
+        .expect("open");
+        assert_eq!(open.ids, std::collections::HashSet::from([c1, c2]));
+        assert_eq!(
+            open.sessions,
+            std::collections::HashSet::from([(AgentType::ClaudeCode, "sess-1".to_string())])
+        );
     }
 
     #[tokio::test]

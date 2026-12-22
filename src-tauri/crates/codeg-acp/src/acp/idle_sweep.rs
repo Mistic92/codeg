@@ -13,6 +13,9 @@
 //! picks the conversation up on another device. Its agent is kept. Closing
 //! the tab is the explicit "done", and already ends an idle agent.
 //!
+//! The phone UI keeps its tabs out of that shared set and reports them on its
+//! own (`acp::device_tabs`); they count the same here.
+//!
 //! Each kept agent is a process tree in memory, so open tabs keep at most
 //! `CODEG_ACP_OPEN_TAB_KEEP_MAX` of them (default 3), the most recently
 //! active ones. The others fall back to the idle timeout.
@@ -92,7 +95,8 @@ pub async fn idle_sweep_task(
     ticker.tick().await;
     loop {
         ticker.tick().await;
-        let open = match tab_service::open_conversations(&db).await {
+        let device_open = manager.device_open_conversations();
+        let open = match tab_service::open_conversations(&db, device_open).await {
             Ok(open) => open,
             Err(err) => {
                 tracing::warn!(target: "codeg_lib::acp::idle_sweep", "[ACP] idle sweep could not read open tabs: {err}");

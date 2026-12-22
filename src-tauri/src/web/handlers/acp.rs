@@ -318,6 +318,23 @@ pub async fn acp_touch_connection(
     Ok(Json(touched))
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AcpReportDeviceTabsParams {
+    pub client_id: String,
+    pub conversation_ids: Vec<i32>,
+}
+
+pub async fn acp_report_device_tabs(
+    Extension(state): Extension<Arc<AppState>>,
+    Json(params): Json<AcpReportDeviceTabsParams>,
+) -> Json<()> {
+    state
+        .connection_manager
+        .report_device_tabs(params.client_id, params.conversation_ids);
+    Json(())
+}
+
 /// Why a message wasn't sent, as a client over the network is told.
 fn send_error(error: AcpError) -> AppCommandError {
     let message = error.to_string();
