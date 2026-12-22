@@ -629,6 +629,7 @@ mod group_14 {
         crate::commands::acp::acp_answer_plan_approval,
         crate::commands::acp::acp_disconnect,
         crate::commands::acp::acp_touch_connection,
+        crate::commands::acp::acp_report_device_tabs,
         crate::commands::acp::acp_list_connections,
         crate::commands::inbox::get_inbox_summary,
         crate::commands::acp::acp_get_session_snapshot,
