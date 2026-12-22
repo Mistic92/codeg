@@ -680,6 +680,19 @@ export async function acpTouchConnection(
   return getTransport().call("acp_touch_connection", { connectionId })
 }
 
+/** The conversations this page keeps open outside the shared tab set (the
+ *  phone UI), so the idle sweep spares their agents. Replaces the page's
+ *  previous report. */
+export async function acpReportDeviceTabs(
+  clientId: string,
+  conversationIds: number[]
+): Promise<void> {
+  return getTransport().call("acp_report_device_tabs", {
+    clientId,
+    conversationIds,
+  })
+}
+
 export async function acpListConnections(): Promise<ConnectionInfo[]> {
   return getTransport().call("acp_list_connections")
 }

@@ -14125,6 +14125,17 @@ pub async fn acp_touch_connection(
 
 #[cfg(feature = "tauri-runtime")]
 #[cfg_attr(feature = "tauri-runtime", tauri::command)]
+pub async fn acp_report_device_tabs(
+    client_id: String,
+    conversation_ids: Vec<i32>,
+    manager: State<'_, ConnectionManager>,
+) -> Result<(), AcpError> {
+    manager.report_device_tabs(client_id, conversation_ids);
+    Ok(())
+}
+
+#[cfg(feature = "tauri-runtime")]
+#[cfg_attr(feature = "tauri-runtime", tauri::command)]
 pub async fn acp_list_connections(
     manager: State<'_, ConnectionManager>,
 ) -> Result<Vec<ConnectionInfo>, AcpError> {

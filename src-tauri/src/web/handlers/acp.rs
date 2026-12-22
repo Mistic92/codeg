@@ -195,6 +195,23 @@ pub async fn acp_touch_connection(
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct AcpReportDeviceTabsParams {
+    pub client_id: String,
+    pub conversation_ids: Vec<i32>,
+}
+
+pub async fn acp_report_device_tabs(
+    Extension(state): Extension<Arc<AppState>>,
+    Json(params): Json<AcpReportDeviceTabsParams>,
+) -> Json<()> {
+    state
+        .connection_manager
+        .report_device_tabs(params.client_id, params.conversation_ids);
+    Json(())
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AcpPromptParams {
     pub connection_id: String,
     pub blocks: Vec<crate::acp::types::PromptInputBlock>,

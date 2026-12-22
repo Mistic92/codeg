@@ -1598,6 +1598,10 @@ pub fn build_app_router(config: AppRouterConfig) -> Router {
             "/acp_touch_connection",
             post(handlers::acp::acp_touch_connection),
         )
+        .route(
+            "/acp_report_device_tabs",
+            post(handlers::acp::acp_report_device_tabs),
+        )
         .route("/acp_prompt", post(handlers::acp::acp_prompt))
         .route(
             "/acp_get_prompt_original",
