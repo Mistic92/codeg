@@ -106,14 +106,18 @@ impl OpenConversations {
 }
 
 /// Read [`OpenConversations`] from the tab set and the conversations in it.
+/// `device_open` adds the ones a device has open without a shared tab.
 pub async fn open_conversations<C: ConnectionTrait>(
     conn: &C,
+    device_open: HashSet<i32>,
 ) -> Result<OpenConversations, DbError> {
-    let ids: HashSet<i32> = list_all_tabs(conn)
-        .await?
-        .into_iter()
-        .filter_map(|tab| tab.conversation_id)
-        .collect();
+    let mut ids = device_open;
+    ids.extend(
+        list_all_tabs(conn)
+            .await?
+            .into_iter()
+            .filter_map(|tab| tab.conversation_id),
+    );
     if ids.is_empty() {
         return Ok(OpenConversations::default());
     }
