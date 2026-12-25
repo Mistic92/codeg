@@ -70,8 +70,8 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
         run: |
           pnpm install --frozen-lockfile
-          pnpm exec eslint src/components/mobile src/components/workspace src/lib/api.ts
-          pnpm exec vitest run src/components/mobile src/components/workspace src/stores
+          pnpm exec eslint src/components/mobile src/components/workspace src/lib/api.ts src/lib/transport
+          pnpm exec vitest run src/components/mobile src/components/workspace src/stores src/lib/transport
           pnpm build
       - name: Build binaries
         working-directory: src-tauri
@@ -79,6 +79,19 @@ jobs:
           t=x86_64-unknown-linux-gnu
           cargo build --release --target $t --no-default-features --features server-bin --bin codeg-server
           cargo build --release --target $t -p codeg-mcp -p codeg-cli -p codeg-computer-helper
+      # Voice input's engine, CPU only as in the Dockerfile: no Vulkan SDK here
+      # and no GPU on the server. Rebuilt only when its sources change.
+      - id: speech-key
+        name: Hash the speech engine's sources
+        run: echo "key=$(node src-tauri/scripts/build-speech.mjs --cache-key)" >> "$GITHUB_OUTPUT"
+      - id: speech
+        uses: actions/cache@v4
+        with:
+          path: artifacts/codeg-speech
+          key: custom-speech-cpu-x86_64-${{ steps.speech-key.outputs.key }}
+      - name: Build the speech engine
+        if: steps.speech.outputs.cache-hit != 'true'
+        run: node src-tauri/scripts/build-speech.mjs --target x86_64-unknown-linux-gnu --no-vulkan --out artifacts/codeg-speech
       - name: Package
         run: |
           d=dist/codeg-server-linux-x64
@@ -87,6 +100,13 @@ jobs:
             cp src-tauri/target/x86_64-unknown-linux-gnu/release/$b $d/
             chmod +x $d/$b
           done
+          cp -r artifacts/codeg-speech $d/codeg-speech
+          chmod +x $d/codeg-speech/codeg-speech
+          # Its libraries load and it has an engine: with nothing to test it
+          # exits 1, a stand-in without an engine 2.
+          code=0
+          $d/codeg-speech/codeg-speech --self-test || code=$?
+          test "$code" -eq 1
           cp -r out $d/web
           git rev-parse HEAD > $d/COMMIT
           cd dist && tar czf codeg-server-linux-x64.tar.gz codeg-server-linux-x64
